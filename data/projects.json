@@ -741,6 +741,10 @@
       }
     ],
     "links": [
+            {
+        "label": "Try it live",
+        "url": "https://everettypsilantis.github.io/playlist/"
+      },
       {
         "label": "View the code on GitHub",
         "url": "https://github.com/EverettYpsilantis/spotify-playlist-agent"
