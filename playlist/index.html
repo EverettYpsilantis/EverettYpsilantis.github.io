@@ -12,13 +12,14 @@
    PICTURE: a vinyl record whose label carries the playlist name, spinning while Claude works, with the energy arc of the set drawn beside it
    COLOUR and TYPE: burgundy fields, blush ground, one hot-rose accent; Fraunces titles + Inter text
    LAYOUT: inputs | sleeve (record, arc, tracklist) | chat; stacks to sleeve, chat, inputs on a phone */
-:root{color-scheme:light dark;
-  --bg:light-dark(#fbf3f4,#170810);--ink:light-dark(#2a0c15,#f7e8ec);
-  --card:light-dark(#ffffff,#24101a);--line:light-dark(#ecd5da,#45202d);
-  --muted:light-dark(#7c5560,#c79ea8);--wine:#6e1529;--wine2:light-dark(#8c1f37,#a52c47);
-  --band:light-dark(#6e1529,#360b18);--rose:light-dark(#f6d3da,#4a1626);--accent:#ff5c7c;
-  --soft:light-dark(#f7e6ea,#2e1320)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;
+  --bg:#fbf3f4;--ink:#2a0c15;
+  --card:#ffffff;--line:#ecd5da;
+  --muted:#7c5560;--wine:#6e1529;--wine2:#8c1f37;
+  --band:#6e1529;--rose:#f6d3da;--accent:#ff5c7c;
+  --soft:#f7e6ea}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#170810;--ink:#f7e8ec;--card:#24101a;--line:#45202d;--muted:#c79ea8;--wine2:#a52c47;--band:#360b18;--rose:#4a1626;--soft:#2e1320}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#170810;--ink:#f7e8ec;--card:#24101a;--line:#45202d;--muted:#c79ea8;--wine2:#a52c47;--band:#360b18;--rose:#4a1626;--soft:#2e1320}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.05;margin:0;text-wrap:balance}
@@ -39,7 +40,7 @@ main{max-width:1440px;margin:0 auto;padding:24px max(3vw,16px) 56px;display:grid
 #inputs{grid-area:inp;padding:20px}#sleeve{grid-area:sleeve;overflow:hidden}#chat{grid-area:chat}
 @media(min-width:1150px){#inputs,#chat{position:sticky;top:16px}}
 @media(max-width:1149px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"inp sleeve" "inp chat"}}
-@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"sleeve" "chat" "inp"}}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"inp" "sleeve" "chat"}}
 h2{font-size:22px}
 .lbl{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
 .lbl span{font-weight:400;color:var(--muted)}
@@ -153,8 +154,8 @@ ol{list-style:none;margin:0;padding:6px 0}
   <div class="head">
     <div class="rec" id="rec" aria-hidden="true"></div>
     <div>
-      <div class="lbl" style="margin-top:0">Playlist <span>· click the name to rename</span></div>
-      <h2 id="ptitle" contenteditable="true" spellcheck="false" role="textbox" aria-label="Playlist name">Untitled set</h2>
+      <div class="lbl" style="margin-top:0">Playlist <span id="ren">· click the name to rename</span></div>
+      <h2 id="ptitle" contenteditable="true" spellcheck="false" role="textbox" aria-label="Playlist name">Create your playlist</h2>
       <div class="facts" id="facts"></div>
       <div class="arc" id="arc" role="img" aria-label="Energy across the set"></div>
     </div>
@@ -262,9 +263,13 @@ function detectTheme(o){
     for(const [k,t] of Object.entries(THEMES)) if(t.keys.some(w=>has(txt,w))) return k;
   return null;
 }
+const darkQ=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+function isDark(){const d=document.documentElement.dataset.theme;return d==="dark"||(d!=="light"&&!!(darkQ&&darkQ.matches))}
+const pick=v=>String(v).replace(/light-dark\(([^,]+),([^)]+)\)/g,(m,a,b)=>isDark()?b.trim():a.trim());
+let themeKey="burgundy";
 function applyTheme(key){
-  T=THEMES[key]||THEMES.burgundy;const st=document.documentElement.style;
-  for(const v of ["band","wine","wine2","accent","rose","soft","bg"]) st.setProperty("--"+v,T[v]);
+  themeKey=THEMES[key]?key:"burgundy";T=THEMES[themeKey];const st=document.documentElement.style;
+  for(const v of ["band","wine","wine2","accent","rose","soft","bg"]) st.setProperty("--"+v,pick(T[v]));
   $("themeB").innerHTML=`<b>${esc(T.name)}</b> theme`;
   drawRecord();drawArc();
 }
@@ -276,7 +281,7 @@ function syncLabels(){let a=+$("bmin").value,b=+$("bmax").value;if(a>b){[a,b]=[b
 $("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" class="chip">${esc(k)}</button>`).join("");
 $("presets").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;setInputs(PRESETS[b.textContent]);save();applyTheme(detectTheme(getInputs())||"burgundy")});
 $("f").addEventListener("input",()=>{syncLabels();save();applyTheme(detectTheme(getInputs())||"burgundy")});
-function save(){try{localStorage.setItem("apg-inputs",JSON.stringify(getInputs()))}catch(e){}}
+function save(){}
 
 /* ---------- Record picture ---------- */
 function drawRecord(){
@@ -288,7 +293,7 @@ function drawRecord(){
   <circle cx="100" cy="100" r="42" fill="url(#lg)"/><circle cx="100" cy="100" r="42" fill="none" stroke="${T.accent}" stroke-width="1.5"/>
   <path id="lp" d="M70,100 A30,30 0 0,1 130,100" fill="none"/>
   <text font-family="Inter,sans-serif" font-size="8" font-weight="600" fill="${T.ink}" letter-spacing=".4"><textPath href="#lp" startOffset="50%" text-anchor="middle"${raw.length>16?' textLength="88" lengthAdjust="spacingAndGlyphs"':''}>${name}</textPath></text>
-  <text x="100" y="121" text-anchor="middle" font-family="Fraunces,serif" font-size="9" fill="${T.ink}" fill-opacity=".8">${tracks.length} tracks</text>
+  <text x="100" y="121" text-anchor="middle" font-family="Fraunces,serif" font-size="9" fill="${T.ink}" fill-opacity=".8">${tracks.length?tracks.length+" tracks":""}</text>
   <circle cx="100" cy="100" r="3.2" fill="#170810"/></g>
   <circle cx="100" cy="100" r="98" fill="url(#sh)"/></svg>`;
 }
@@ -317,7 +322,7 @@ const I={up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const spLink=t=>t.spotify_url||("https://open.spotify.com/search/"+encodeURIComponent(`${t.t} ${t.a}`));
 function render(){
   const L=$("list");
-  if(!tracks.length){L.innerHTML=`<li class="empty">No tracks yet. Pick a preset or fill in a few fields, then generate.</li>`}
+  if(!tracks.length){L.innerHTML=`<li class="empty">Pick a preset or fill in a few fields, then hit Generate.</li>`}
   else L.innerHTML=tracks.map((t,i)=>`<li class="tr${fresh.has(t)?" new":""}">
     <span class="n">${i+1}</span>
     <div><div><span class="tt">${esc(t.t)}</span> <span class="al">by</span> <span class="ta">${esc(t.a)}</span></div>
@@ -335,7 +340,7 @@ function render(){
     bp.length?`<span><b>${Math.min(...bp)}–${Math.max(...bp)}</b> BPM</span>`:"",
     ys.length?`<span><b>${Math.min(...ys)===Math.max(...ys)?Math.min(...ys):Math.min(...ys)+"–"+Math.max(...ys)}</b></span>`:"",
     `<span>energy <b>${avgE>.7?"high":avgE>.45?"medium":"low"}</b></span>`].join(""):"";
-  $("undo").disabled=!hist.length;
+  $("undo").disabled=!hist.length;$("sugs").style.display=tracks.length?"":"none";$("ren").style.display=tracks.length?"":"none";$("cpText").disabled=$("cpCsv").disabled=!tracks.length;
   fresh=new Set();drawRecord();drawArc();
 }
 function commit(next,{mark=[]}={}){hist.push(tracks.slice());if(hist.length>30)hist.shift();tracks=next;fresh=new Set(mark);render()}
@@ -403,7 +408,7 @@ const busy=on=>{$("rec").classList.toggle("spin",on);$("go").disabled=on;$("go")
 $("f").addEventListener("submit",async e=>{e.preventDefault();const o=getInputs();busy(true);
   try{const res=LIVE?await api("/generate",{inputs:o}):await new Promise(r=>setTimeout(()=>r(demoGenerate(o)),900));
     const list=LIVE?normal(res.tracks):res.tracks;$("ptitle").textContent=res.title||"Fresh set";applyTheme(detectTheme(o)||res.theme||"burgundy");commit(list,{mark:list});msgs=[];
-    say("a",`Here's a ${list.length}-track set. Tell me what to change.`)}
+    say("a",`Here's a ${list.length}-track set. Tell me what to change.`);if(innerWidth<=800)$("sleeve").scrollIntoView({behavior:"smooth"})}
   catch(err){toast(err.message)}finally{busy(false)}});
 
 $("ask").addEventListener("submit",async e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;$("q").value="";say("u",q);
@@ -430,10 +435,11 @@ $("cpCsv").addEventListener("click",()=>copy(["#,Title,Artist,Album,Year,BPM,Ene
 
 /* ---------- Start mid-use ---------- */
 $("mode").innerHTML=LIVE?"<b>Live</b> · powered by Claude":"<b>Preview</b> · sample library, backend not connected";
-let saved=null;try{saved=JSON.parse(localStorage.getItem("apg-inputs")||"null")}catch(e){}
-setInputs(saved||PRESETS["Wedding dance floor"]);
-const first=demoGenerate(getInputs());$("ptitle").textContent=first.title;tracks=first.tracks;render();applyTheme(detectTheme(getInputs())||"burgundy");
-say("a","I put together a starter set from your inputs. Ask me to swap, cut or reorder anything.");
+setInputs({bmin:70,bmax:140,energy:50,mood:50,pop:50,count:10});
+$("ptitle").textContent="Create your playlist";render();applyTheme("burgundy");
+say("a","Generate a playlist, then ask me to swap, cut or reorder anything.");
+if(darkQ&&darkQ.addEventListener)darkQ.addEventListener("change",()=>applyTheme(themeKey));
+new MutationObserver(()=>applyTheme(themeKey)).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 }
 </script>
 </body>
