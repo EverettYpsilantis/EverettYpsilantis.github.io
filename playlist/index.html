@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Playlist Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, late-night, a crate-digger's record shop, confident but unfussy
+   IDEA: the back of an LP sleeve, a tracklist with liner notes for each song
+   PICTURE: a vinyl record whose label carries the playlist name, spinning while Claude works, with the energy arc of the set drawn beside it
+   COLOUR and TYPE: burgundy fields, blush ground, one hot-rose accent; Fraunces titles + Inter text
+   LAYOUT: inputs | sleeve (record, arc, tracklist) | chat; stacks to sleeve, chat, inputs on a phone */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbf3f4,#170810);--ink:light-dark(#2a0c15,#f7e8ec);
+  --card:light-dark(#ffffff,#24101a);--line:light-dark(#ecd5da,#45202d);
+  --muted:light-dark(#7c5560,#c79ea8);--wine:#6e1529;--wine2:light-dark(#8c1f37,#a52c47);
+  --band:light-dark(#6e1529,#360b18);--rose:light-dark(#f6d3da,#4a1626);--accent:#ff5c7c;
+  --soft:light-dark(#f7e6ea,#2e1320)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{background:var(--band);color:#fbe9ee;padding:22px max(5vw,16px) 26px}
+.top .in{max-width:1320px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(30px,4vw,44px)}
+.top p{margin:6px 0 0;color:#f0c7d1;max-width:60ch}
+.mode{font-size:13px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);white-space:nowrap}
+.mode b{color:#fff}
+main{max-width:1440px;margin:0 auto;padding:24px max(3vw,16px) 56px;display:grid;gap:20px;
+  grid-template-columns:280px minmax(0,1fr) 310px;grid-template-areas:"inp sleeve chat";align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px}
+#inputs{grid-area:inp;padding:20px}#sleeve{grid-area:sleeve;overflow:hidden}#chat{grid-area:chat}
+@media(min-width:1150px){#inputs,#chat{position:sticky;top:16px}}
+@media(max-width:1149px){main{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"inp sleeve" "inp chat"}}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"sleeve" "chat" "inp"}}
+h2{font-size:22px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.lbl span{font-weight:400;color:var(--muted)}
+input[type=text],textarea{width:100%;font-size:16px;padding:10px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+input[type=text]::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+input[type=range]{width:100%;accent-color:var(--wine2);height:28px}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:-4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:8px 14px;min-height:40px;cursor:pointer;font-size:14px}
+.chip:hover{border-color:var(--wine2)}
+.btn{border:0;border-radius:12px;min-height:48px;padding:0 18px;font-weight:600;cursor:pointer;background:var(--wine);color:#fff}
+.btn:hover{background:var(--wine2)}.btn:disabled{opacity:.6;cursor:progress}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:40px;font-weight:500;font-size:14px}
+.btn.ghost:hover{border-color:var(--wine2);background:var(--soft)}
+#go{width:100%;margin-top:18px;font-size:17px}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+/* sleeve */
+.head{display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;padding:22px;background:linear-gradient(160deg,var(--rose),var(--card) 70%);align-items:center}
+@media(max-width:560px){.head{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
+.rec{width:200px;aspect-ratio:1;filter:drop-shadow(0 14px 18px rgba(60,5,20,.35))}
+.rec svg{width:100%;height:100%;display:block}
+.spin .disc{animation:spin 1.8s linear infinite;transform-origin:100px 100px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin .disc{animation:none}}
+#ptitle{font-size:clamp(28px,3.2vw,38px);padding:2px 0;border-bottom:2px dashed transparent;overflow-wrap:anywhere}
+#ptitle:hover,#ptitle:focus{border-bottom-color:var(--line);outline:none}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 12px;color:var(--muted);font-size:14px}
+.facts b{color:var(--ink);font-weight:600}
+@media(max-width:560px){.facts{justify-content:center}}
+.arc{position:relative;height:92px}.arc svg{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 22px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);align-items:center}
+.bar .sp{flex:1}
+ol{list-style:none;margin:0;padding:6px 0}
+.tr{display:grid;grid-template-columns:34px minmax(0,1fr) 92px auto;gap:12px;align-items:center;padding:12px 22px;border-bottom:1px solid var(--line)}
+.tr:last-child{border-bottom:0}
+.tr.new{animation:flash 1.4s}
+@keyframes flash{from{background:var(--rose)}}
+.n{font-family:Fraunces,Georgia,serif;font-size:22px;color:var(--wine2);text-align:right}
+.tt{font-weight:600}.ta{color:var(--ink)}
+.al{font-size:14px;color:var(--muted)}
+.why{font-size:14px;font-style:italic;color:var(--muted);margin-top:2px}
+.met{font-size:13px;color:var(--muted);white-space:nowrap;text-align:right}
+.meter{height:6px;border-radius:9px;background:var(--soft);margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--wine2),var(--accent))}
+.acts{display:flex;gap:2px}
+.ic{width:36px;height:36px;border-radius:9px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--muted);text-decoration:none}
+.ic:hover{background:var(--soft);color:var(--ink)}
+.ic svg{width:18px;height:18px}
+@media(max-width:600px){.tr{grid-template-columns:28px minmax(0,1fr);padding:12px 16px}.met{grid-column:2;text-align:left;display:flex;gap:10px;align-items:center}.met .meter{width:80px;margin:0}.acts{grid-column:2}}
+.empty{padding:40px 22px;text-align:center;color:var(--muted)}
+/* chat */
+#chat{display:flex;flex-direction:column;max-height:calc(100vh - 32px);min-height:460px}
+#chat header{padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+#chat header p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+#log{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:14px;font-size:15px;white-space:pre-wrap}
+.msg.u{align-self:end;background:var(--wine);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:start;background:var(--soft);border-bottom-left-radius:4px}
+.msg.w{opacity:.7;font-style:italic}
+#chat .chips{padding:0 20px 10px}#chat .chip{font-size:13px;min-height:36px;padding:6px 12px}
+#ask{display:flex;gap:8px;padding:12px 20px 18px;border-top:1px solid var(--line)}
+#ask input{flex:1}
+#ask .btn{min-height:44px}
+@media(max-width:800px){#chat{max-height:none;min-height:0}#log{max-height:380px}}
+#out{display:none;margin:0 22px 18px}#out textarea{min-height:140px;font-size:13px;font-family:ui-monospace,monospace}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.note{font-size:13px;color:var(--muted);padding:0 22px 18px;margin:0}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div><h1>AI Playlist Generator</h1>
+  <p>Describe the room, the mood and the music. Claude curates the set, then you refine it by chatting.</p></div>
+  <span class="mode" id="mode"></span>
+</div></header>
+
+<main>
+<section id="inputs" class="card" aria-label="Playlist inputs">
+  <h2>Build the set</h2>
+  <div class="lbl">Start from a preset</div>
+  <div class="chips" id="presets"></div>
+  <form id="f" autocomplete="off">
+    <div class="two">
+      <div><label class="lbl" for="genre">Genre</label><input type="text" id="genre" placeholder="disco, funk"></div>
+      <div><label class="lbl" for="vibe">Vibe</label><input type="text" id="vibe" placeholder="chill, hype"></div>
+    </div>
+    <label class="lbl" for="venue">Occasion or venue</label><input type="text" id="venue" placeholder="wedding, gym, coffee shop">
+    <label class="lbl" for="artist">Artist <span>· about half the set</span></label><input type="text" id="artist" placeholder="Tame Impala">
+    <label class="lbl" for="song">Must-include songs</label><input type="text" id="song" placeholder="Ripple by Grateful Dead">
+    <div class="two">
+      <div><label class="lbl" for="album">Album</label><input type="text" id="album" placeholder="Currents"></div>
+      <div><label class="lbl" for="era">Year or era</label><input type="text" id="era" placeholder="1970s, 1975–1985"></div>
+    </div>
+    <label class="lbl" for="bmin">Tempo <span id="bpmv"></span></label>
+    <div class="two"><input type="range" id="bmin" min="60" max="180" step="5" aria-label="Minimum BPM"><input type="range" id="bmax" min="60" max="180" step="5" aria-label="Maximum BPM"></div>
+    <label class="lbl" for="energy">Energy</label><input type="range" id="energy" min="0" max="100">
+    <div class="ends"><span>Low-key</span><span>Peak hour</span></div>
+    <label class="lbl" for="mood">Mood</label><input type="range" id="mood" min="0" max="100">
+    <div class="ends"><span>Melancholy</span><span>Euphoric</span></div>
+    <label class="lbl" for="pop">Popularity</label><input type="range" id="pop" min="0" max="100">
+    <div class="ends"><span>Deep cuts</span><span>Chart-toppers</span></div>
+    <label class="lbl" for="count">Songs <span id="countv"></span></label><input type="range" id="count" min="5" max="30">
+    <button class="btn" id="go" type="submit">Generate playlist</button>
+    <p class="hint">Every field is optional. The more you give, the tighter the set.</p>
+  </form>
+</section>
+
+<section id="sleeve" class="card" aria-label="Your playlist">
+  <div class="head">
+    <div class="rec" id="rec" aria-hidden="true"></div>
+    <div>
+      <div class="lbl" style="margin-top:0">Playlist <span>· click the name to rename</span></div>
+      <h2 id="ptitle" contenteditable="true" spellcheck="false" role="textbox" aria-label="Playlist name">Untitled set</h2>
+      <div class="facts" id="facts"></div>
+      <div class="arc" id="arc" role="img" aria-label="Energy across the set"></div>
+    </div>
+  </div>
+  <div class="bar">
+    <button class="btn ghost" id="undo" type="button">Undo</button>
+    <span class="sp"></span>
+    <button class="btn ghost" id="cpText" type="button">Copy list</button>
+    <button class="btn ghost" id="cpCsv" type="button">Copy CSV</button>
+  </div>
+  <div id="out"><textarea id="outT" aria-label="Export text" readonly></textarea></div>
+  <ol id="list"></ol>
+  <p class="note">Tempo and energy are Claude's estimates. Spotify no longer shares audio features with new apps.</p>
+</section>
+
+<section id="chat" class="card" aria-label="Refine with Claude">
+  <header><h2>Refine with Claude</h2><p>Ask for swaps, cuts, a different flow or a new direction.</p></header>
+  <div id="log" aria-live="polite"></div>
+  <div class="chips" id="sugs"></div>
+  <form id="ask"><input type="text" id="q" placeholder="Ask for a change…" aria-label="Message"><button class="btn" type="submit">Send</button></form>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- Config: set API_URL to your Cloudflare Worker to go live ---------- */
+const CONFIG = { API_URL: "https://playlist-api.everett-ypsilantis22.workers.dev" };            // e.g. "https://playlist-api.your-name.workers.dev"
+const LIVE = !!CONFIG.API_URL;
+
+/* ---------- Demo library: real songs, tempo/energy are rough estimates ---------- */
+const LIB = [
+ ["Le Freak","Chic","C'est Chic",1978,"disco funk",120,.86,.9,85],
+ ["Got to Be Real","Cheryl Lynn","Cheryl Lynn",1978,"disco soul",118,.8,.88,70],
+ ["I Feel Love","Donna Summer","I Remember Yesterday",1977,"disco electronic",128,.84,.7,78],
+ ["September","Earth, Wind & Fire","The Best of Earth, Wind & Fire, Vol. 1",1978,"funk soul disco",126,.83,.95,90],
+ ["Shame","Evelyn \"Champagne\" King","Smooth Talk",1977,"disco funk",124,.82,.72,55],
+ ["Ain't Nobody","Rufus & Chaka Khan","Stompin' at the Savoy",1983,"funk r&b",104,.76,.75,72],
+ ["Don't Stop 'Til You Get Enough","Michael Jackson","Off the Wall",1979,"disco pop funk",119,.88,.9,86],
+ ["Ladies' Night","Kool & the Gang","Ladies' Night",1979,"funk disco",110,.78,.86,64],
+ ["Let's Groove","Earth, Wind & Fire","Raise!",1981,"funk disco",126,.85,.92,76],
+ ["Dancing Queen","ABBA","Arrival",1976,"disco pop",101,.74,.82,92],
+ ["Heart of Glass","Blondie","Parallel Lines",1978,"disco new wave rock",113,.7,.65,80],
+ ["Strawberry Letter 23","The Brothers Johnson","Right on Time",1977,"funk soul",100,.6,.68,45],
+ ["Lovely Day","Bill Withers","Menagerie",1977,"soul r&b chill",98,.5,.85,82],
+ ["Superstition","Stevie Wonder","Talking Book",1972,"funk soul",100,.72,.76,84],
+ ["Get Lucky","Daft Punk","Random Access Memories",2013,"disco electronic pop",116,.8,.86,88],
+ ["Midnight City","M83","Hurry Up, We're Dreaming",2011,"synth pop electronic indie",105,.78,.5,80],
+ ["The Less I Know the Better","Tame Impala","Currents",2015,"psychedelic indie",117,.74,.78,90],
+ ["Electric Feel","MGMT","Oracular Spectacular",2007,"indie psychedelic",103,.7,.6,82],
+ ["Sweet Disposition","The Temper Trap","Conditions",2008,"indie rock",129,.72,.45,70],
+ ["Nightcall","Kavinsky","OutRun",2013,"synthwave electronic",91,.55,.3,68],
+ ["Redbone","Childish Gambino","\"Awaken, My Love!\"",2016,"funk r&b soul",81,.45,.55,86],
+ ["Nights","Frank Ocean","Blonde",2016,"r&b alternative",90,.5,.35,85],
+ ["Pink + White","Frank Ocean","Blonde",2016,"r&b chill",80,.42,.55,80],
+ ["Waterfalls","TLC","CrazySexyCool",1994,"r&b 90s",86,.55,.5,80],
+ ["Juicy","The Notorious B.I.G.","Ready to Die",1994,"hip hop 90s",96,.62,.78,82],
+ ["Teardrop","Massive Attack","Mezzanine",1998,"trip hop chill",77,.35,.2,72],
+ ["Dreams","Fleetwood Mac","Rumours",1977,"rock soft",120,.5,.6,90],
+ ["Ripple","Grateful Dead","American Beauty",1970,"folk rock acoustic",100,.35,.7,62],
+ ["Sunday Morning","The Velvet Underground","The Velvet Underground & Nico",1967,"rock chill",120,.3,.45,58],
+ ["Harvest Moon","Neil Young","Harvest Moon",1992,"folk acoustic romantic",112,.3,.6,66],
+ ["Blinding Lights","The Weeknd","After Hours",2020,"synth pop",171,.9,.6,95],
+ ["Feel Good Inc.","Gorillaz","Demon Days",2005,"alternative hip hop",139,.75,.6,86],
+ ["Mr. Brightside","The Killers","Hot Fuss",2004,"rock indie",148,.92,.4,90]
+].map(([t,a,al,y,g,bpm,e,v,p])=>({t,a,al,y:String(y),g,bpm,energy:e,valence:v,pop:p}));
+
+const PRESETS = {
+ "Wedding dance floor":{genre:"disco, funk",vibe:"joyful",venue:"wedding reception",era:"1970s–1980s",bmin:100,bmax:130,energy:80,mood:85,pop:75,count:10},
+ "Sunday coffee":{genre:"soul, folk",vibe:"warm, easy",venue:"coffee shop",bmin:70,bmax:120,energy:35,mood:65,pop:60,count:8},
+ "Night drive":{genre:"synth, indie",vibe:"moody",venue:"late-night drive",bmin:80,bmax:130,energy:60,mood:35,pop:70,count:8},
+ "Workout":{genre:"pop, rock, hip hop",vibe:"hype",venue:"gym",bmin:110,bmax:180,energy:90,mood:65,pop:85,count:8}
+};
+const FIELDS=["genre","vibe","venue","artist","song","album","era","bmin","bmax","energy","mood","pop","count"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let tracks=[], hist=[], msgs=[], fresh=new Set();
+
+/* ---------- Inputs ---------- */
+function getInputs(){const o={};for(const k of FIELDS){const el=$(k);o[k]=el.type==="range"?+el.value:el.value.trim()}return o}
+function setInputs(o){for(const k of FIELDS){if(o[k]!==undefined)$(k).value=o[k];else if($(k).type==="text")$(k).value=""}syncLabels()}
+function syncLabels(){let a=+$("bmin").value,b=+$("bmax").value;if(a>b){[a,b]=[b,a]}$("bpmv").textContent=`· ${a}–${b} BPM`;$("countv").textContent=`· ${$("count").value}`}
+$("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" class="chip">${esc(k)}</button>`).join("");
+$("presets").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;setInputs(PRESETS[b.textContent]);save()});
+$("f").addEventListener("input",()=>{syncLabels();save()});
+function save(){try{localStorage.setItem("apg-inputs",JSON.stringify(getInputs()))}catch(e){}}
+
+/* ---------- Record picture ---------- */
+function drawRecord(){
+  const grooves=Array.from({length:14},(_,i)=>`<circle cx="100" cy="100" r="${48+i*3.4}" fill="none" stroke="rgba(255,255,255,${i%3?0.05:0.1})"/>`).join("");
+  const raw=($("ptitle").textContent.trim()||"Untitled set");const name=esc(raw.length>24?raw.slice(0,23)+"…":raw);
+  $("rec").innerHTML=`<svg viewBox="0 0 200 200"><defs><radialGradient id="vg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2a0a12"/><stop offset="1" stop-color="#0d0306"/></radialGradient><linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset=".65" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <g class="disc"><circle cx="100" cy="100" r="98" fill="url(#vg)"/>${grooves}
+  <circle cx="100" cy="100" r="42" fill="#8c1f37"/><circle cx="100" cy="100" r="42" fill="none" stroke="#ff5c7c" stroke-width="1.5"/>
+  <path id="lp" d="M70,100 A30,30 0 0,1 130,100" fill="none"/>
+  <text font-family="Inter,sans-serif" font-size="8" font-weight="600" fill="#fbe9ee" letter-spacing=".4"><textPath href="#lp" startOffset="50%" text-anchor="middle"${raw.length>16?' textLength="88" lengthAdjust="spacingAndGlyphs"':''}>${name}</textPath></text>
+  <text x="100" y="121" text-anchor="middle" font-family="Fraunces,serif" font-size="9" fill="#f6d3da">${tracks.length} tracks</text>
+  <circle cx="100" cy="100" r="3.2" fill="#170810"/></g>
+  <circle cx="100" cy="100" r="98" fill="url(#sh)"/></svg>`;
+}
+
+/* ---------- Energy arc ---------- */
+const arc=$("arc");
+function drawArc(){
+  const W=arc.clientWidth,H=arc.clientHeight;if(!W)return;
+  if(tracks.length<2){arc.innerHTML="";return}
+  const pad=10,small=W<520,lh=small?6:18,ph=H-lh-pad;
+  const pts=tracks.map((t,i)=>[pad+i*(W-2*pad)/(tracks.length-1),pad/2+(1-(t.energy??.5))*(ph-pad/2)]);
+  const line=pts.map(p=>p.join(",")).join(" ");
+  const area=`M${pts[0][0]},${ph} L${line.split(" ").join(" L")} L${pts.at(-1)[0]},${ph}Z`;
+  arc.innerHTML=`<svg viewBox="0 0 ${W} ${H}"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5c7c" stop-opacity=".35"/><stop offset="1" stop-color="#ff5c7c" stop-opacity="0"/></linearGradient></defs>
+  <path d="${area}" fill="url(#ag)"/><polyline points="${line}" fill="none" stroke="var(--wine2)" stroke-width="2.5" stroke-linejoin="round"/>
+  ${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="var(--card)" stroke="var(--wine2)" stroke-width="2"/>`).join("")}
+  ${small?"":pts.map((p,i)=>`<text x="${p[0]}" y="${H-2}" text-anchor="middle" font-size="11" fill="var(--muted)">${i+1}</text>`).join("")}</svg>`;
+}
+const ro=new ResizeObserver(drawArc);ro.observe(arc);
+
+/* ---------- Tracklist ---------- */
+const I={up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 15l6-6 6 6"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'};
+const spLink=t=>t.spotify_url||("https://open.spotify.com/search/"+encodeURIComponent(`${t.t} ${t.a}`));
+function render(){
+  const L=$("list");
+  if(!tracks.length){L.innerHTML=`<li class="empty">No tracks yet. Pick a preset or fill in a few fields, then generate.</li>`}
+  else L.innerHTML=tracks.map((t,i)=>`<li class="tr${fresh.has(t)?" new":""}">
+    <span class="n">${i+1}</span>
+    <div><div><span class="tt">${esc(t.t)}</span> <span class="al">by</span> <span class="ta">${esc(t.a)}</span></div>
+      <div class="al">${esc([t.al,t.y].filter(Boolean).join(" · "))}</div>
+      ${t.why?`<div class="why">${esc(t.why)}</div>`:""}</div>
+    <div class="met">${t.bpm?esc(t.bpm)+" BPM":"—"}<div class="meter" title="Energy"><i style="width:${Math.round((t.energy??0)*100)}%"></i></div></div>
+    <div class="acts">
+      <a class="ic" href="${esc(spLink(t))}" target="_blank" rel="noopener" aria-label="Open ${esc(t.t)} in Spotify">${I.play}</a>
+      <button class="ic" data-a="up" data-i="${i}" aria-label="Move up">${I.up}</button>
+      <button class="ic" data-a="down" data-i="${i}" aria-label="Move down">${I.down}</button>
+      <button class="ic" data-a="rm" data-i="${i}" aria-label="Remove ${esc(t.t)}">${I.x}</button></div></li>`).join("");
+  const bp=tracks.filter(t=>t.bpm).map(t=>+t.bpm), ys=tracks.map(t=>+t.y).filter(Boolean);
+  const avgE=tracks.length?tracks.reduce((s,t)=>s+(t.energy??.5),0)/tracks.length:0;
+  $("facts").innerHTML=tracks.length?[`<span><b>${tracks.length}</b> tracks</span>`,
+    bp.length?`<span><b>${Math.min(...bp)}–${Math.max(...bp)}</b> BPM</span>`:"",
+    ys.length?`<span><b>${Math.min(...ys)===Math.max(...ys)?Math.min(...ys):Math.min(...ys)+"–"+Math.max(...ys)}</b></span>`:"",
+    `<span>energy <b>${avgE>.7?"high":avgE>.45?"medium":"low"}</b></span>`].join(""):"";
+  $("undo").disabled=!hist.length;
+  fresh=new Set();drawRecord();drawArc();
+}
+function commit(next,{mark=[]}={}){hist.push(tracks.slice());if(hist.length>30)hist.shift();tracks=next;fresh=new Set(mark);render()}
+$("list").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;
+  const i=+b.dataset.i,n=tracks.slice();
+  if(b.dataset.a==="rm")n.splice(i,1);
+  else{const j=b.dataset.a==="up"?i-1:i+1;if(j<0||j>=n.length)return;[n[i],n[j]]=[n[j],n[i]]}
+  commit(n)});
+$("undo").addEventListener("click",()=>{if(!hist.length)return;tracks=hist.pop();render()});
+$("ptitle").addEventListener("input",drawRecord);
+$("ptitle").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}});
+
+/* ---------- Demo engine (stands in for Claude until API_URL is set) ---------- */
+function eraRange(s){const m=s.match(/(\d{4})s?(?:\s*[–-]\s*(\d{4})s?)?/);if(!m){const d=s.match(/(\d0)s/);return d?[1900+ +d[1],1909+ +d[1]]:null}
+  const a=+m[1],b=m[2]?+m[2]+(/\d{4}s/.test(s.split(/[–-]/)[1]||"")?9:0):(/\d{4}s/.test(s)?a+9:a);return[a,b]}
+function why(t,o){const bits=[];const e=t.energy>.75?"floor-filling":t.energy>.5?"steady":"easy";
+  bits.push(`${e} energy at ${t.bpm} BPM`);if(o.vibe)bits.push(`fits the ${o.vibe.split(",")[0].trim()} mood`);
+  else if(o.venue)bits.push(`works for a ${o.venue.split(",")[0].trim()}`);return bits.join(", ")}
+function scoreAll(o){
+  const words=[o.genre,o.vibe,o.venue].join(" ").toLowerCase().split(/[\s,]+/).filter(w=>w.length>2);
+  const era=o.era?eraRange(o.era):null;let lo=Math.min(o.bmin,o.bmax),hi=Math.max(o.bmin,o.bmax);
+  return LIB.map(t=>{let s=0;
+    for(const w of words)if(t.g.includes(w))s+=3;
+    if(o.artist&&t.a.toLowerCase().includes(o.artist.toLowerCase()))s+=6;
+    if(o.album&&t.al.toLowerCase().includes(o.album.toLowerCase()))s+=5;
+    if(era){const y=+t.y;s+=y>=era[0]&&y<=era[1]?4:-2}
+    s+=t.bpm>=lo&&t.bpm<=hi?2:-1.5;
+    s-=Math.abs(t.energy-o.energy/100)*4+Math.abs(t.valence-o.mood/100)*2+Math.abs(t.pop-o.pop)/30;
+    return{t,s}}).sort((a,b)=>b.s-a.s);
+}
+function demoGenerate(o){
+  const scored=scoreAll(o);
+  const must=o.song?o.song.split(/[,;]/).map(x=>x.trim().toLowerCase()).filter(Boolean):[];
+  const pinned=LIB.filter(t=>must.some(m=>m.includes(t.t.toLowerCase())));
+  const list=[...pinned,...scored.map(x=>x.t).filter(t=>!pinned.includes(t))].slice(0,o.count);
+  list.sort((a,b)=>a.energy-b.energy);       // build the energy through the set
+  return{title:[o.vibe||o.genre,o.venue].filter(Boolean).map(s=>s.split(/[,\s]/)[0].trim()).join(" ")||"Fresh set",
+    tracks:list.map(t=>({...t,why:why(t,o)}))};
+}
+function demoRefine(q,o){
+  const m=q.toLowerCase(),n=tracks.slice(),pool=scoreAll(o).map(x=>x.t).filter(t=>!n.some(x=>x.t===t.t)).slice(0,10);
+  let r;
+  if((r=m.match(/(?:remove|drop|cut|delete|lose)\s+(?:track\s*|song\s*|number\s*)?#?(\d+)/))){const i=+r[1]-1;
+    if(!n[i])return{reply:`There's no track ${r[1]} in this set.`};const [x]=n.splice(i,1);return{reply:`Cut "${x.t}". The set is ${n.length} tracks now.`,tracks:n}}
+  if((r=m.match(/(?:remove|drop|cut|delete|lose)\s+(.+)/))){const k=r[1].replace(/^the\s+/,"");const i=n.findIndex(t=>t.t.toLowerCase().includes(k)||t.a.toLowerCase().includes(k));
+    if(i<0)return{reply:`I couldn't find "${r[1]}" in the set.`};const [x]=n.splice(i,1);return{reply:`Removed "${x.t}" by ${x.a}.`,tracks:n}}
+  if((r=q.match(/add\s+(.+?)\s+by\s+(.+)/i))){const t=r[1].replace(/["“”]/g,"").trim(),a=r[2].replace(/[.!]$/,"").trim();
+    const hit=LIB.find(x=>x.t.toLowerCase()===t.toLowerCase())||{t,a,al:"",y:"",bpm:null,energy:.5,valence:.5};
+    const add={...hit,why:"Requested in chat"};n.push(add);return{reply:`Added "${add.t}" by ${add.a} to the end.`,tracks:n,mark:[add]}}
+  const up=/(upbeat|energy|hype|faster|dance|party|lively)/.test(m),down=/(chill|slow|mellow|calm|soft|quiet|relax)/.test(m);
+  if(up||down){const cmp=up?(a,b)=>a.energy-b.energy:(a,b)=>b.energy-a.energy;
+    const out=n.slice().sort(cmp).slice(0,Math.min(3,n.length)),ins=pool.slice().sort((a,b)=>-cmp(a,b)).slice(0,out.length).map(t=>({...t,why:why(t,o)}));
+    const res=n.map(t=>out.includes(t)?ins.shift()||t:t);return{reply:`Swapped the ${out.length} ${up?"lowest":"highest"}-energy tracks for ${up?"livelier":"gentler"} picks.`,tracks:res,mark:res.filter(t=>!n.includes(t))}}
+  if(/shuffle|mix it up|random/.test(m)){for(let i=n.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[n[i],n[j]]=[n[j],n[i]]}return{reply:"Shuffled the order.",tracks:n}}
+  if(/build|arc|flow|order|ramp/.test(m)){n.sort((a,b)=>a.energy-b.energy);return{reply:"Reordered so the energy builds from the first track to the last.",tracks:n}}
+  return{reply:"In this preview I can cut tracks (\"remove 3\"), add songs (\"add Ripple by Grateful Dead\"), go more upbeat or more mellow, shuffle, or build the energy. Once the backend is connected, Claude handles any request."};
+}
+
+/* ---------- Backend calls (live mode) ---------- */
+async function api(path,body){const r=await fetch(CONFIG.API_URL.replace(/\/$/,"")+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`Request failed (${r.status})`);return j}
+function normal(list){return(list||[]).map(t=>({t:t.title??t.t,a:t.artist??t.a,al:t.album??t.al??"",y:String(t.year??t.y??""),bpm:t.bpm??null,energy:t.energy??.5,valence:t.valence??.5,why:t.why_it_fits??t.why??"",spotify_url:t.spotify_url}))}
+const busy=on=>{$("rec").classList.toggle("spin",on);$("go").disabled=on;$("go").textContent=on?"Curating…":"Generate playlist"};
+
+$("f").addEventListener("submit",async e=>{e.preventDefault();const o=getInputs();busy(true);
+  try{const res=LIVE?await api("/generate",{inputs:o}):await new Promise(r=>setTimeout(()=>r(demoGenerate(o)),900));
+    const list=LIVE?normal(res.tracks):res.tracks;$("ptitle").textContent=res.title||"Fresh set";commit(list,{mark:list});msgs=[];
+    say("a",`Here's a ${list.length}-track set. Tell me what to change.`)}
+  catch(err){toast(err.message)}finally{busy(false)}});
+
+$("ask").addEventListener("submit",async e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;$("q").value="";say("u",q);
+  const wait=say("a","Thinking…",true);$("rec").classList.add("spin");
+  try{let res;if(LIVE){msgs.push({role:"user",content:q});res=await api("/refine",{inputs:getInputs(),tracks,messages:msgs});res.tracks=res.tracks&&normal(res.tracks);msgs.push({role:"assistant",content:res.reply||""})}
+    else{await new Promise(r=>setTimeout(r,600));res=demoRefine(q,getInputs())}
+    wait.remove();say("a",res.reply||"Done.");
+    if(res.tracks){const mark=res.mark||res.tracks.filter(t=>!tracks.some(x=>x.t===t.t&&x.a===t.a));commit(res.tracks,{mark})}}
+  catch(err){wait.remove();say("a","Something went wrong: "+err.message)}finally{$("rec").classList.remove("spin")}});
+
+function say(who,text,w){const d=document.createElement("div");d.className=`msg ${who}${w?" w":""}`;d.textContent=text;$("log").append(d);$("log").scrollTop=$("log").scrollHeight;return d}
+const SUGS=["Make it more upbeat","Remove 3","Add Ripple by Grateful Dead","Build the energy"];
+$("sugs").innerHTML=SUGS.map(s=>`<button type="button" class="chip">${esc(s)}</button>`).join("");
+$("sugs").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;$("q").value=b.textContent;$("ask").requestSubmit()});
+
+/* ---------- Export ---------- */
+function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove("on"),2200)}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast("Copied to clipboard");$("out").style.display="none"}
+  catch(e){$("out").style.display="block";$("outT").value=text;$("outT").select();toast("Select the text below to copy it")}}
+$("cpText").addEventListener("click",()=>copy(`${$("ptitle").textContent.trim()}\n\n`+tracks.map((t,i)=>`${i+1}. ${t.t} — ${t.a}`).join("\n")));
+const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+$("cpCsv").addEventListener("click",()=>copy(["#,Title,Artist,Album,Year,BPM,Energy,Why it fits",...tracks.map((t,i)=>[i+1,t.t,t.a,t.al,t.y,t.bpm??"",t.energy??"",t.why].map(q).join(","))].join("\n")));
+
+/* ---------- Start mid-use ---------- */
+$("mode").innerHTML=LIVE?"<b>Live</b> · powered by Claude":"<b>Preview</b> · sample library, backend not connected";
+let saved=null;try{saved=JSON.parse(localStorage.getItem("apg-inputs")||"null")}catch(e){}
+setInputs(saved||PRESETS["Wedding dance floor"]);
+const first=demoGenerate(getInputs());$("ptitle").textContent=first.title;tracks=first.tracks;render();
+say("a","I put together a starter set from your inputs. Ask me to swap, cut or reorder anything.");
+}
+</script>
+</body>
+</html>
