@@ -106,6 +106,21 @@ ol{list-style:none;margin:0;padding:6px 0}
 #ask input{flex:1}
 #ask .btn{min-height:44px}
 @media(max-width:800px){#chat{max-height:none;min-height:0}#log{max-height:380px}}
+.btn.save{min-height:40px;font-size:14px;padding:0 14px}
+#save{display:none;margin:14px 22px 4px;padding:16px 18px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}
+#save h3{font-size:18px;margin-bottom:6px}#save ol{list-style:decimal;padding-left:20px;margin:6px 0 0}#save li{margin:6px 0}
+#save .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#save a.btn{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;font-size:14px}
+#save small{display:block;color:var(--muted);font-size:13px;margin-top:10px}
+.gwrap{display:flex;gap:6px}.gwrap input{flex:1}
+.gbtn{flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:14px;font-weight:600;white-space:nowrap}
+.gbtn:hover,.gbtn[aria-expanded=true]{border-color:var(--wine2)}
+.gpanel{margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 24px rgba(40,5,15,.12)}
+.glist{max-height:260px;overflow-y:auto;padding:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px}
+.glist label{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 8px;border-radius:8px;cursor:pointer;font-size:14px}
+.glist label:hover{background:var(--soft)}
+.glist input{width:18px;height:18px;accent-color:var(--wine2);flex:none}
+.gfoot{display:flex;justify-content:space-between;gap:8px;padding:8px;border-top:1px solid var(--line)}.gfoot .btn{min-height:40px;font-size:14px}
 #out{display:none;margin:0 22px 18px}#out textarea{min-height:140px;font-size:13px;font-family:ui-monospace,monospace}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -125,11 +140,16 @@ ol{list-style:none;margin:0;padding:6px 0}
   <div class="lbl">Start from a preset</div>
   <div class="chips" id="presets"></div>
   <form id="f" autocomplete="off">
-    <div class="two">
-      <div><label class="lbl" for="genre">Genre</label><input type="text" id="genre" placeholder="disco, funk"></div>
-      <div><label class="lbl" for="vibe">Vibe</label><input type="text" id="vibe" placeholder="chill, hype"></div>
+    <label class="lbl" for="genre">Genre <span>· pick from the list or type your own</span></label>
+    <div class="gwrap"><input type="text" id="genre" placeholder="disco, funk"><button type="button" class="gbtn" id="gbtn" aria-expanded="false" aria-controls="gpanel">Browse <span aria-hidden="true">▾</span></button></div>
+    <div id="gpanel" class="gpanel" hidden>
+      <div class="glist" id="glist"></div>
+      <div class="gfoot"><button type="button" class="btn ghost" id="gclear">Clear</button><button type="button" class="btn" id="gdone">Done</button></div>
     </div>
-    <label class="lbl" for="venue">Occasion or venue</label><input type="text" id="venue" placeholder="wedding, gym, coffee shop">
+    <div class="two">
+      <div><label class="lbl" for="vibe">Vibe</label><input type="text" id="vibe" placeholder="chill, hype"></div>
+      <div><label class="lbl" for="venue">Occasion</label><input type="text" id="venue" placeholder="wedding, gym"></div>
+    </div>
     <label class="lbl" for="artist">Artist <span>· about half the set</span></label><input type="text" id="artist" placeholder="Tame Impala">
     <label class="lbl" for="song">Must-include songs</label><input type="text" id="song" placeholder="Ripple by Grateful Dead">
     <div class="two">
@@ -161,10 +181,21 @@ ol{list-style:none;margin:0;padding:6px 0}
     </div>
   </div>
   <div class="bar">
+    <button class="btn save" id="saveBtn" type="button">Save to Spotify or Apple Music</button>
     <button class="btn ghost" id="undo" type="button">Undo</button>
     <span class="sp"></span>
     <button class="btn ghost" id="cpText" type="button">Copy list</button>
     <button class="btn ghost" id="cpCsv" type="button">Copy CSV</button>
+  </div>
+  <div id="save" aria-live="polite">
+    <h3>Send it to your music app</h3>
+    <ol>
+      <li>Your playlist file just downloaded. <button class="btn ghost" id="dlAgain" type="button">Download again</button></li>
+      <li>Open Tune My Music, upload the file, and sign in to your app:
+        <div class="row"><a class="btn" id="toSp" href="https://www.tunemymusic.com/transfer/csv-to-spotify" target="_blank" rel="noopener">Spotify</a>
+        <a class="btn" id="toAm" href="https://www.tunemymusic.com/transfer/csv-to-apple-music" target="_blank" rel="noopener">Apple Music</a></div></li>
+    </ol>
+    <small>Tune My Music is a free third-party service that matches each song and builds the playlist in your account.</small>
   </div>
   <div id="out"><textarea id="outT" aria-label="Export text" readonly></textarea></div>
   <ol id="list"></ol>
@@ -276,7 +307,25 @@ function applyTheme(key){
 
 /* ---------- Inputs ---------- */
 function getInputs(){const o={};for(const k of FIELDS){const el=$(k);o[k]=el.type==="range"?+el.value:el.value.trim()}return o}
-function setInputs(o){for(const k of FIELDS){if(o[k]!==undefined)$(k).value=o[k];else if($(k).type==="text")$(k).value=""}syncLabels()}
+function setInputs(o){for(const k of FIELDS){if(o[k]!==undefined)$(k).value=o[k];else if($(k).type==="text")$(k).value=""}syncLabels();syncGenreBoxes()}
+
+/* ---------- Genre picker: checkboxes that write into the genre box ---------- */
+const GENRES=["Rock","Classic rock","Indie","Alternative","Pop","Hip hop","R&B","Soul","Funk","Disco","Jazz","Blues",
+ "Country","Folk","Americana","Bluegrass","Reggae","Latin","Afrobeats","K-pop","Electronic","House","Techno","Synthwave",
+ "Ambient","Lo-fi","Psychedelic","Jam band","Metal","Punk","Grunge","Gospel","Classical","Soundtrack"];
+$("glist").innerHTML=GENRES.map((g,i)=>`<label><input type="checkbox" value="${esc(g)}" id="g${i}">${esc(g)}</label>`).join("");
+const gTokens=()=>$("genre").value.split(",").map(x=>x.trim()).filter(Boolean);
+function syncGenreBoxes(){const have=gTokens().map(x=>x.toLowerCase());for(const b of $("glist").querySelectorAll("input"))b.checked=have.includes(b.value.toLowerCase())}
+function setGenre(list){$("genre").value=list.join(", ");$("genre").dispatchEvent(new Event("input",{bubbles:true}))}
+$("glist").addEventListener("change",e=>{const b=e.target;if(b.type!=="checkbox")return;
+  let t=gTokens().filter(x=>x.toLowerCase()!==b.value.toLowerCase());if(b.checked)t.push(b.value);setGenre(t)});
+$("genre").addEventListener("input",syncGenreBoxes);
+function gOpen(on){$("gpanel").hidden=!on;$("gbtn").setAttribute("aria-expanded",String(on));$("gbtn").innerHTML=on?'Done <span aria-hidden="true">▴</span>':'Browse <span aria-hidden="true">▾</span>'}
+$("gbtn").addEventListener("click",()=>gOpen($("gpanel").hidden));
+$("gdone").addEventListener("click",()=>{gOpen(false);$("gbtn").focus()});
+$("gclear").addEventListener("click",()=>setGenre([]));
+document.addEventListener("click",e=>{if(!$("gpanel").hidden&&!e.target.closest("#gpanel,#gbtn"))gOpen(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("gpanel").hidden){gOpen(false);$("gbtn").focus()}});
 function syncLabels(){let a=+$("bmin").value,b=+$("bmax").value;if(a>b){[a,b]=[b,a]}$("bpmv").textContent=`· ${a}–${b} BPM`;$("countv").textContent=`· ${$("count").value}`}
 $("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" class="chip">${esc(k)}</button>`).join("");
 $("presets").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;setInputs(PRESETS[b.textContent]);save();applyTheme(detectTheme(getInputs())||"burgundy")});
@@ -340,7 +389,7 @@ function render(){
     bp.length?`<span><b>${Math.min(...bp)}–${Math.max(...bp)}</b> BPM</span>`:"",
     ys.length?`<span><b>${Math.min(...ys)===Math.max(...ys)?Math.min(...ys):Math.min(...ys)+"–"+Math.max(...ys)}</b></span>`:"",
     `<span>energy <b>${avgE>.7?"high":avgE>.45?"medium":"low"}</b></span>`].join(""):"";
-  $("undo").disabled=!hist.length;$("sugs").style.display=tracks.length?"":"none";$("ren").style.display=tracks.length?"":"none";$("cpText").disabled=$("cpCsv").disabled=!tracks.length;
+  $("undo").disabled=!hist.length;$("sugs").style.display=tracks.length?"":"none";$("ren").style.display=tracks.length?"":"none";$("cpText").disabled=$("cpCsv").disabled=$("saveBtn").disabled=!tracks.length;if(!tracks.length)$("save").style.display="none";
   fresh=new Set();drawRecord();drawArc();
 }
 function commit(next,{mark=[]}={}){hist.push(tracks.slice());if(hist.length>30)hist.shift();tracks=next;fresh=new Set(mark);render()}
@@ -408,7 +457,7 @@ const busy=on=>{$("rec").classList.toggle("spin",on);$("go").disabled=on;$("go")
 $("f").addEventListener("submit",async e=>{e.preventDefault();const o=getInputs();busy(true);
   try{const res=LIVE?await api("/generate",{inputs:o}):await new Promise(r=>setTimeout(()=>r(demoGenerate(o)),900));
     const list=LIVE?normal(res.tracks):res.tracks;$("ptitle").textContent=res.title||"Fresh set";applyTheme(detectTheme(o)||res.theme||"burgundy");commit(list,{mark:list});msgs=[];
-    say("a",`Here's a ${list.length}-track set. Tell me what to change.`);if(innerWidth<=800)$("sleeve").scrollIntoView({behavior:"smooth"})}
+    say("a",`Here's your ${list.length}-track set. Tell me what to change.`);if(innerWidth<=800)$("sleeve").scrollIntoView({behavior:"smooth"})}
   catch(err){toast(err.message)}finally{busy(false)}});
 
 $("ask").addEventListener("submit",async e=>{e.preventDefault();const q=$("q").value.trim();if(!q)return;$("q").value="";say("u",q);
@@ -432,6 +481,17 @@ async function copy(text){try{await navigator.clipboard.writeText(text);toast("C
 $("cpText").addEventListener("click",()=>copy(`${$("ptitle").textContent.trim()}\n\n`+tracks.map((t,i)=>`${i+1}. ${t.t} — ${t.a}`).join("\n")));
 const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
 $("cpCsv").addEventListener("click",()=>copy(["#,Title,Artist,Album,Year,BPM,Energy,Why it fits",...tracks.map((t,i)=>[i+1,t.t,t.a,t.al,t.y,t.bpm??"",t.energy??"",t.why].map(q).join(","))].join("\n")));
+
+/* ---------- Save to a music app (file + Tune My Music) ---------- */
+function playlistCsv(){return["Title,Artist,Album",...tracks.map(t=>[t.t,t.a,t.al].map(q).join(","))].join("\n")}
+function download(){
+  const name=($("ptitle").textContent.trim()||"playlist").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"-").slice(0,60)||"playlist";
+  try{const url=URL.createObjectURL(new Blob([playlistCsv()],{type:"text/csv"}));const a=document.createElement("a");
+    a.href=url;a.download=name+".csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
+  catch(e){copy(playlistCsv())}
+}
+$("saveBtn").addEventListener("click",()=>{if(!tracks.length)return;download();const p=$("save");p.style.display="block";p.scrollIntoView({behavior:"smooth",block:"nearest"})});
+$("dlAgain").addEventListener("click",download);
 
 /* ---------- Start mid-use ---------- */
 $("mode").innerHTML=LIVE?"<b>Live</b> · powered by Claude":"<b>Preview</b> · sample library, backend not connected";
