@@ -137,10 +137,8 @@ ol{list-style:none;margin:0;padding:6px 0}
 <main>
 <section id="inputs" class="card" aria-label="Playlist inputs">
   <h2>Build the set</h2>
-  <div class="lbl">Start from a preset</div>
-  <div class="chips" id="presets"></div>
   <form id="f" autocomplete="off">
-    <label class="lbl" for="genre">Genre <span>· pick from the list or type your own</span></label>
+    <label class="lbl" for="genre">Genre <span>· pick or type</span></label>
     <div class="gwrap"><input type="text" id="genre" placeholder="disco, funk"><button type="button" class="gbtn" id="gbtn" aria-expanded="false" aria-controls="gpanel">Browse <span aria-hidden="true">▾</span></button></div>
     <div id="gpanel" class="gpanel" hidden>
       <div class="glist" id="glist"></div>
@@ -327,8 +325,6 @@ $("gclear").addEventListener("click",()=>setGenre([]));
 document.addEventListener("click",e=>{if(!$("gpanel").hidden&&!e.target.closest("#gpanel,#gbtn"))gOpen(false)});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("gpanel").hidden){gOpen(false);$("gbtn").focus()}});
 function syncLabels(){let a=+$("bmin").value,b=+$("bmax").value;if(a>b){[a,b]=[b,a]}$("bpmv").textContent=`· ${a}–${b} BPM`;$("countv").textContent=`· ${$("count").value}`}
-$("presets").innerHTML=Object.keys(PRESETS).map(k=>`<button type="button" class="chip">${esc(k)}</button>`).join("");
-$("presets").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;setInputs(PRESETS[b.textContent]);save();applyTheme(detectTheme(getInputs())||"burgundy")});
 $("f").addEventListener("input",()=>{syncLabels();save();applyTheme(detectTheme(getInputs())||"burgundy")});
 function save(){}
 
@@ -371,7 +367,7 @@ const I={up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const spLink=t=>t.spotify_url||("https://open.spotify.com/search/"+encodeURIComponent(`${t.t} ${t.a}`));
 function render(){
   const L=$("list");
-  if(!tracks.length){L.innerHTML=`<li class="empty">Pick a preset or fill in a few fields, then hit Generate.</li>`}
+  if(!tracks.length){L.innerHTML=`<li class="empty">Fill in a few fields, then hit Generate.</li>`}
   else L.innerHTML=tracks.map((t,i)=>`<li class="tr${fresh.has(t)?" new":""}">
     <span class="n">${i+1}</span>
     <div><div><span class="tt">${esc(t.t)}</span> <span class="al">by</span> <span class="ta">${esc(t.a)}</span></div>
