@@ -7,9 +7,10 @@
       "dateRange": "Feb 2023 – Present",
       "bullets": [
         "Delivered geospatial analysis and data-driven figures for 75+ clients across power, utility, transportation, and renewable energy sectors, translating complex multi-dataset spatial problems into clear, actionable deliverables for project teams and stakeholders.",
-        "Partnered with clients, project managers, and engineers on a multi-state natural gas line planning effort spanning three southern U.S. states, building ArcGIS Pro Model Builder and Python workflows that automated geoprocessing and aligned distributed teams on a single consistent process.",
-        "Launched an interactive web application as the project GIS lead, improving spatial data sharing across 10 wetland scientists by integrating TRC, U.S. hydrological, parcel, and USDA soil & geological data layers to support new field projects.",
-        "Led a technical audit of a 20+ tool agentic GIS pipeline that classifies New York wetlands from a mapped area of interest, working with the client to benchmark tools against a revised state SOP and surface jurisdictional logic gaps and code defects."
+        "Automated geoprocessing using ArcGIS Pro Model Builder and Python window, reducing manual workflows and ensuring analytical consistency across a large-scale natural gas line planning effort spanning three states in the southern U.S.",
+        "Launched an interactive web application as the project GIS lead, improving spatial data sharing across 10 wetland scientists by integrating TRC, U.S. hydrological, parcel, and USDA soil & geological data layers to assist new field projects.",
+        "Partnered with clients, company project managers and engineers across a multi-state natural gas line planning effort, building ArcGIS Pro Model Builder and Python workflows that aligned distributed teams on a single automated, consistent process.",
+        "Led a technical audit of a 20+ tool agentic GIS pipeline that classifies NY wetlands from a mapped area of interest, working with the client to benchmark tools against a revised state SOP to surface jurisdictional logic gaps and code defects."
       ]
     },
     {
@@ -18,7 +19,7 @@
       "location": "Needham, MA",
       "dateRange": "Jun 2022 – Aug 2022",
       "bullets": [
-        "Cleaned and standardized field-collected data, resolving missing values and duplicate entries, then built groundwater chemical and soil composition tables in Excel and Power BI to support contamination response across 20+ project sites in the greater Boston region."
+        "Cleaned and standardized field-collected data, resolving missing values and duplicate entries, then built groundwater chemical and soil composition tables in Excel and Power BI to help contamination response across 20+ project sites in greater Boston region."
       ]
     },
     {
@@ -27,7 +28,7 @@
       "location": "Boston, MA",
       "dateRange": "May 2021 – Aug 2021",
       "bullets": [
-        "Collaborated with the VP of Transportation Compliance and GIS analysts to map hazardous waste removal trucking routes across New England with the ArcGIS Pro Network Analyst tool."
+        "Collaborated with the VP of Transportation Compliance and GIS analysts to map hazardous waste removal trucking routes across New England with the ArcGIS Pro Network Analyst tool, gaining foundational experience in real-world data workflows."
       ]
     }
   ],
