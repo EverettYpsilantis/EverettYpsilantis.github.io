@@ -22,6 +22,18 @@
   --red-text: #FF6B76;
   --red-border: rgba(200, 16, 46, 0.55);
 
+  /* Per-project accent: burgundy, matching the AI Playlist Generator app.
+     --burgundy is for fills and for text on the light blush surfaces;
+     --burgundy-text is the rose used for text on the dark site. */
+  --burgundy: #6E1529;
+  --burgundy-deep: #4E0E1C;
+  --burgundy-text: #E9A3B3;
+  --burgundy-border: rgba(168, 115, 127, 0.6);
+  --blush: #FBF3F4;
+  --blush-line: #ECD5DA;
+  --ink-wine: #2A0E15;
+  --ink-wine-muted: #5E4148;
+
   --font-display: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
   --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
@@ -579,6 +591,34 @@ ul, ol { margin: 0; padding: 0; }
   margin-top: 0.75rem;
   background: var(--accent-fill);
 }
+
+[data-accent='burgundy'] {
+  --accent: var(--burgundy-text);
+  --accent-fill: var(--burgundy);
+  --accent-ink: #FFFFFF;
+  --accent-border: var(--burgundy-border);
+}
+
+/* The burgundy viewer goes light, like the app itself: blush ground, white
+   surfaces, wine text, burgundy fills. Redefining the base tokens here
+   recolors every viewer component that reads them. */
+.viewer__panel[data-accent='burgundy'] {
+  --bg: #FFFFFF;
+  --surface: var(--blush);
+  --surface-raised: #FFFFFF;
+  --border: var(--blush-line);
+  --text: var(--ink-wine);
+  --text-muted: var(--ink-wine-muted);
+  --sage: var(--burgundy);
+  --sage-dim: #A8737F;
+  --gold: var(--burgundy);
+  --accent: var(--burgundy);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+.viewer__panel[data-accent='burgundy'] .viewer__close { background: rgba(255, 255, 255, 0.92); }
+.viewer__panel[data-accent='burgundy'] .btn--primary:hover { background: var(--burgundy-deep); color: #FFFFFF; }
+.viewer__panel[data-accent='burgundy'] .figure__label { background: rgba(255, 255, 255, 0.9); }
 
 .detail-block h4 {
   font-size: 0.78rem;

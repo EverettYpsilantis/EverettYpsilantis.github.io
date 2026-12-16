@@ -668,6 +668,7 @@
     "id": "spotify-playlist-agent",
     "title": "Spotify Playlist Agent",
     "category": "AI & Agentic Systems",
+    "accent": "burgundy",
     "client": null,
     "role": "Developer",
     "dateRange": "2026",
@@ -684,10 +685,10 @@
           {
             "images": [
               {
-                "src": "assets/images/spotify-playlist-agent/input-window.png",
-                "width": 402,
-                "height": 253,
-                "alt": "Playlist Generator form with optional text fields for genre, vibe, venue, artist, song, album, and year or era, sliders for BPM range, energy, valence, popularity, and number of songs, and a Generate Playlist button",
+                "src": "assets/images/spotify-playlist-agent/app-window.png",
+                "width": 867,
+                "height": 772,
+                "alt": "AI Playlist Generator in a burgundy and blush theme: a Build the set panel with fields for genre, vibe, occasion, artist, must-include songs, album, and year or era, sliders for tempo, energy, mood, popularity, and number of songs, and a Generate playlist button; a center playlist card with a vinyl record reading Create your playlist; and a Refine with Claude chat panel",
                 "caption": "The input form: fill in as much or as little as you like"
               }
             ]
@@ -701,11 +702,11 @@
           {
             "images": [
               {
-                "src": "assets/images/spotify-playlist-agent/playlist-example.png",
-                "width": 1475,
-                "height": 572,
-                "alt": "Generated playlist for disco from 1975 to 1980: ten tracks including Le Freak by Chic, I Will Survive by Gloria Gaynor, and Hot Stuff by Donna Summer, each with album, genre, vibe, year, BPM, energy, valence, and a note on why it fits, above a Refine box with Refine and Finalize buttons",
-                "caption": "A 1975 to 1980 disco playlist, ready to refine"
+                "src": "assets/images/spotify-playlist-agent/playlist-output.png",
+                "width": 802,
+                "height": 762,
+                "alt": "Generated five-track alternative playlist called Glass Horizons, 80 to 134 BPM, 1990 to 2009, with an energy curve, tracks including Only Shallow by My Bloody Valentine, Heartbeats by The Knife, and Intro by The xx, each with a note on why it fits, and a Refine with Claude chat panel with suggestions such as Make it more upbeat and Remove 3",
+                "caption": "A five-track alternative playlist, ready to refine in the chat panel"
               }
             ]
           }
